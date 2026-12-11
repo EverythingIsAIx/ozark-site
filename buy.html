@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Buy Ozark</title>
+  <link rel="icon" type="image/png" href="ozark-logo-64.png" />
+  <style>
+    :root { color-scheme: dark; --bg: #07090a; --line: #1a2226; --text: #f1f6f2; --dim: #9aa8a2; --lime: #9bf00b; --on-lime: #0a1200; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+    main { text-align: center; padding: 24px; max-width: 420px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 680; letter-spacing: -0.02em; font-size: 17px; margin-bottom: 28px; }
+    .brand img { width: 28px; height: 28px; }
+    #msg { margin: 0 0 20px; color: var(--dim); }
+    #msg.ok { color: var(--lime); }
+    button { display: none; min-height: 44px; padding: 0 18px; border-radius: 4px; border: 1px solid var(--lime);
+             background: var(--lime); color: var(--on-lime); font: 600 14px/1 inherit; cursor: pointer; }
+    button:hover { filter: brightness(1.08); }
+  </style>
+  <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+</head>
+<body>
+  <main>
+    <div class="brand"><img src="ozark-logo-64.png" alt="" />Ozark</div>
+    <p id="msg">Opening checkout…</p>
+    <button id="again" type="button">Open checkout</button>
+  </main>
+  <script>
+    (function () {
+      var TOKEN = "live_f9529c360ee7c18cf277e2d698e";
+      var PRICES = [
+        "pri_01m9hw9m8r68ttz09wmy4mkhsb", // 1 Day
+        "pri_01m9hwa6c97jczp23whbjrtt9m", // 7 Days
+        "pri_01m9hwar4v4wheek5ncz3pkk6q", // 1 Month
+        "pri_01m9hwbaja6r1mdhhjbedsz9cm", // 3 Months
+        "pri_01m9hwbxcby8xbn5bhq7kf3ggd"  // Lifetime
+      ];
+      var q = new URLSearchParams(location.search);
+      var price = q.get("price") || "", did = q.get("d") || "", sig = q.get("s") || "";
+      var msg = document.getElementById("msg"), again = document.getElementById("again");
+      var done = false;
+
+      function say(text, ok) { msg.textContent = text; msg.className = ok ? "ok" : ""; }
+
+      if (PRICES.indexOf(price) < 0 || !/^[0-9]{15,22}$/.test(did) || !/^[0-9a-f]{24}$/.test(sig)) {
+        say("This link isn't valid. Run /purchase in Discord for a new one.");
+        return;
+      }
+      if (!window.Paddle) { say("Checkout couldn't load. Turn off ad blockers and reload."); return; }
+
+      function open() {
+        say("Opening checkout…");
+        again.style.display = "none";
+        Paddle.Checkout.open({
+          items: [{ priceId: price, quantity: 1 }],
+          customData: { discord_id: did, sig: sig },
+          settings: { displayMode: "overlay", theme: "dark" }
+        });
+      }
+
+      Paddle.Initialize({
+        token: TOKEN,
+        eventCallback: function (e) {
+          if (!e || !e.name) return;
+          if (e.name === "checkout.completed") {
+            done = true;
+            say("Payment received. Your time is added to your Discord account in a minute. Check it with /profile.", true);
+            again.style.display = "none";
+          } else if (e.name === "checkout.closed" && !done) {
+            say("Checkout closed.");
+            again.style.display = "inline-flex";
+          }
+        }
+      });
+      again.addEventListener("click", open);
+      open();
+    })();
+  </script>
+</body>
+</html>
